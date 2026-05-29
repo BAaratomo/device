@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>スマートフォン管理表</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a18; min-height: 100vh; }
+.page { max-width: 1150px; margin: 0 auto; padding: 2rem 1rem; }
+h1 { font-size: 20px; font-weight: 500; margin-bottom: 1.5rem; }
+
+/* Stats */
+.stats { display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+.stat { background: #fff; border-radius: 10px; border: 0.5px solid #ddd; padding: 10px 18px; min-width: 90px; }
+.stat-label { font-size: 11px; color: #888; margin-bottom: 2px; }
+.stat-val { font-size: 20px; font-weight: 500; }
+
+/* Toolbar */
+.toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+.toolbar input, .toolbar select { font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 0.5px solid #ccc; background: #fff; color: #1a1a18; height: 34px; }
+.toolbar input { flex: 1; min-width: 160px; }
+.toolbar select { min-width: 120px; }
+.btn-add { font-size: 13px; padding: 6px 14px; border-radius: 8px; border: 0.5px solid #ccc; background: #fff; color: #1a1a18; cursor: pointer; height: 34px; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.btn-add:hover { background: #f0f0ee; }
+
+/* Table */
+.tbl-wrap { overflow-x: auto; border: 0.5px solid #ddd; border-radius: 12px; background: #fff; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead th { background: #f9f9f7; font-weight: 500; font-size: 12px; color: #666; padding: 9px 10px; text-align: left; border-bottom: 0.5px solid #ddd; cursor: pointer; white-space: nowrap; user-select: none; }
+thead th:hover { color: #1a1a18; }
+tbody tr { border-bottom: 0.5px solid #eee; cursor: pointer; transition: background 0.1s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #f4f4f2; }
+tbody td { padding: 9px 10px; vertical-align: middle; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.model-link { color: #185FA5; font-weight: 500; text-decoration: none; }
+tbody tr:hover .model-link { text-decoration: underline; }
+
+/* Badges */
+.badge { display: inline-block; font-size: 11px; padding: 2px 9px; border-radius: 999px; font-weight: 500; }
+.b-active { background: #EAF3DE; color: #3B6D11; }
+.b-stored { background: #E6F1FB; color: #185FA5; }
+.b-repair { background: #FAEEDA; color: #854F0B; }
+.b-retired { background: #f1efea; color: #5f5e5a; }
+
+/* Action buttons */
+.btn-edit, .btn-del { background: none; border: none; cursor: pointer; padding: 3px 6px; border-radius: 5px; font-size: 14px; color: #888; }
+.btn-edit:hover { color: #1a1a18; background: #f0f0ee; }
+.btn-del:hover { color: #c0392b; background: #fdf0f0; }
+.no-data { text-align: center; padding: 2rem; color: #999; font-size: 13px; }
+.sort-icon { font-size: 10px; margin-left: 2px; }
+
+/* Modal */
+.modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.modal { background: #fff; border-radius: 12px; border: 0.5px solid #ddd; padding: 1.5rem; width: 360px; max-width: 95vw; max-height: 90vh; overflow-y: auto; }
+.modal h3 { font-size: 15px; font-weight: 500; margin-bottom: 14px; }
+.modal label { font-size: 12px; color: #666; display: block; margin-bottom: 3px; margin-top: 10px; }
+.modal input, .modal select, .modal textarea { width: 100%; font-size: 13px; padding: 6px 9px; border-radius: 8px; border: 0.5px solid #ccc; background: #fff; color: #1a1a18; }
+.modal textarea { resize: vertical; height: 65px; }
+.modal-btns { display: flex; gap: 8px; margin-top: 18px; justify-content: flex-end; }
+.modal-btns button { font-size: 13px; padding: 7px 16px; border-radius: 8px; border: 0.5px solid #ccc; cursor: pointer; background: #fff; color: #1a1a18; }
+.modal-btns .btn-save { background: #1a1a18; color: #fff; border-color: #1a1a18; }
+
+/* Detail page */
+.detail-page { display: none; max-width: 680px; margin: 0 auto; padding: 2rem 1rem; }
+.detail-page.active { display: block; }
+.list-page { display: block; }
+.list-page.hidden { display: none; }
+.back-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #666; cursor: pointer; background: none; border: none; padding: 0; margin-bottom: 1.5rem; }
+.back-btn:hover { color: #1a1a18; }
+.detail-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.5rem; gap: 1rem; }
+.detail-title { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+.detail-sub { font-size: 14px; color: #888; }
+.detail-actions { display: flex; gap: 8px; flex-shrink: 0; }
+.detail-actions button { font-size: 13px; padding: 6px 14px; border-radius: 8px; border: 0.5px solid #ccc; cursor: pointer; background: #fff; color: #1a1a18; }
+.detail-actions .btn-danger { color: #c0392b; border-color: #f5c6c6; }
+.detail-actions .btn-danger:hover { background: #fdf0f0; }
+.detail-actions button:hover { background: #f0f0ee; }
+.detail-card { background: #fff; border-radius: 12px; border: 0.5px solid #ddd; overflow: hidden; margin-bottom: 1rem; }
+.detail-card-title { font-size: 11px; font-weight: 500; color: #888; text-transform: uppercase; letter-spacing: 0.05em; padding: 12px 16px 8px; border-bottom: 0.5px solid #eee; }
+.detail-row { display: flex; align-items: baseline; padding: 10px 16px; border-bottom: 0.5px solid #f0f0ee; gap: 1rem; }
+.detail-row:last-child { border-bottom: none; }
+.detail-row-label { font-size: 12px; color: #888; min-width: 100px; flex-shrink: 0; }
+.detail-row-val { font-size: 14px; color: #1a1a18; flex: 1; }
+.detail-memo { padding: 12px 16px; font-size: 14px; color: #1a1a18; line-height: 1.6; min-height: 60px; }
+.detail-memo.empty { color: #bbb; font-style: italic; }
+</style>
+</head>
+<body>
+
+<!-- 一覧ページ -->
+<div class="list-page" id="list-page">
+  <div class="page">
+    <h1>📱 スマートフォン管理表</h1>
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <input type="text" id="search" placeholder="機種名・使用者などで検索..." oninput="render()" />
+      <select id="filter-status" onchange="render()">
+        <option value="">すべての状態</option>
+        <option value="使用中">使用中</option>
+        <option value="保管中">保管中</option>
+        <option value="修理中">修理中</option>
+        <option value="廃棄済">廃棄済</option>
+      </select>
+      <select id="filter-carrier" onchange="render()"></select>
+      <button class="btn-add" onclick="openModal()">＋ 端末を追加</button>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:40px">#</th>
+            <th onclick="sortBy('model')" style="min-width:120px">機種名 <span class="sort-icon" id="s-model"></span></th>
+            <th onclick="sortBy('maker')" style="min-width:80px">メーカー <span class="sort-icon" id="s-maker"></span></th>
+            <th onclick="sortBy('purchaseDate')" style="min-width:90px">購入日 <span class="sort-icon" id="s-purchaseDate"></span></th>
+            <th style="min-width:70px">使用期間</th>
+            <th onclick="sortBy('user')" style="min-width:90px">使用者 <span class="sort-icon" id="s-user"></span></th>
+            <th onclick="sortBy('carrier')" style="min-width:80px">キャリア <span class="sort-icon" id="s-carrier"></span></th>
+            <th onclick="sortBy('sim')" style="min-width:70px">SIM <span class="sort-icon" id="s-sim"></span></th>
+            <th onclick="sortBy('status')" style="min-width:70px">状態 <span class="sort-icon" id="s-status"></span></th>
+            <th style="min-width:100px">メモ</th>
+            <th style="width:65px"></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 詳細ページ -->
+<div class="detail-page" id="detail-page">
+  <div class="page">
+    <button class="back-btn" onclick="showList()">← 一覧に戻る</button>
+    <div class="detail-header">
+      <div>
+        <div class="detail-title" id="d-title"></div>
+        <div class="detail-sub" id="d-sub"></div>
+      </div>
+      <div class="detail-actions">
+        <button onclick="openModalFromDetail()">✏️ 編集</button>
+        <button class="btn-danger" onclick="delFromDetail()">🗑️ 削除</button>
+      </div>
+    </div>
+    <div class="detail-card">
+      <div class="detail-card-title">基本情報</div>
+      <div class="detail-row"><span class="detail-row-label">機種名</span><span class="detail-row-val" id="d-model"></span></div>
+      <div class="detail-row"><span class="detail-row-label">メーカー</span><span class="detail-row-val" id="d-maker"></span></div>
+      <div class="detail-row"><span class="detail-row-label">状態</span><span class="detail-row-val" id="d-status"></span></div>
+    </div>
+    <div class="detail-card">
+      <div class="detail-card-title">使用情報</div>
+      <div class="detail-row"><span class="detail-row-label">購入日</span><span class="detail-row-val" id="d-purchaseDate"></span></div>
+      <div class="detail-row"><span class="detail-row-label">使用期間</span><span class="detail-row-val" id="d-period"></span></div>
+      <div class="detail-row"><span class="detail-row-label">現在の使用者</span><span class="detail-row-val" id="d-user"></span></div>
+      <div class="detail-row"><span class="detail-row-label">過去の使用者</span><span class="detail-row-val" id="d-pastUser"></span></div>
+    </div>
+    <div class="detail-card">
+      <div class="detail-card-title">通信情報</div>
+      <div class="detail-row"><span class="detail-row-label">キャリア</span><span class="detail-row-val" id="d-carrier"></span></div>
+      <div class="detail-row"><span class="detail-row-label">SIM種別</span><span class="detail-row-val" id="d-sim"></span></div>
+    </div>
+    <div class="detail-card">
+      <div class="detail-card-title">メモ・備考</div>
+      <div class="detail-memo" id="d-memo"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-container"></div>
+
+<script>
+let data = [
+  { id:1, model:'iPhone 15 Pro', maker:'Apple', purchaseDate:'2023-09-22', user:'田中 太郎', pastUser:'', carrier:'docomo', sim:'nanoSIM', status:'使用中', memo:'業務用メイン端末。ケース装着済み。' },
+  { id:2, model:'Galaxy S24', maker:'Samsung', purchaseDate:'2024-01-15', user:'鈴木 花子', pastUser:'田中 太郎', carrier:'au', sim:'eSIM', status:'使用中', memo:'' },
+  { id:3, model:'Pixel 8', maker:'Google', purchaseDate:'2023-10-05', user:'', pastUser:'鈴木 花子', carrier:'SoftBank', sim:'nanoSIM', status:'保管中', memo:'予備機として保管中。充電器と一緒に収納棚Aに保管。' },
+  { id:4, model:'iPhone 13', maker:'Apple', purchaseDate:'2021-09-24', user:'', pastUser:'山田 次郎', carrier:'docomo', sim:'nanoSIM', status:'修理中', memo:'液晶割れのため修理依頼中。返却予定日: 2026-06-10' },
+  { id:5, model:'Xperia 1 V', maker:'Sony', purchaseDate:'2023-06-09', user:'山田 次郎', pastUser:'', carrier:'楽天', sim:'eSIM', status:'使用中', memo:'テスト用端末。開発チームが利用。' },
+];
+let nextId = 6, sortKey = '', sortDir = 1, editingId = null, currentDetailId = null;
+
+function statusBadge(s) {
+  const m = {'使用中':'b-active','保管中':'b-stored','修理中':'b-repair','廃棄済':'b-retired'};
+  return `<span class="badge ${m[s]||'b-stored'}">${s}</span>`;
+}
+function calcPeriod(d) {
+  if (!d) return '-';
+  const days = Math.floor((Date.now() - new Date(d).getTime()) / 86400000);
+  if (days < 30) return days + '日';
+  if (days < 365) return Math.floor(days/30) + 'ヶ月';
+  return Math.floor(days/365) + '年' + Math.floor((days%365)/30) + 'ヶ月';
+}
+function getFiltered() {
+  const q = document.getElementById('search').value.toLowerCase();
+  const fs = document.getElementById('filter-status').value;
+  const fc = document.getElementById('filter-carrier').value;
+  return data.filter(r => {
+    const text = [r.model,r.maker,r.user,r.pastUser,r.carrier,r.sim,r.memo].join(' ').toLowerCase();
+    return (!q||text.includes(q)) && (!fs||r.status===fs) && (!fc||r.carrier===fc);
+  });
+}
+function sortBy(key) {
+  if (sortKey===key) sortDir*=-1; else { sortKey=key; sortDir=1; }
+  render();
+}
+function render() {
+  const filtered = getFiltered();
+  if (sortKey) filtered.sort((a,b)=>(a[sortKey]||'')<(b[sortKey]||'')?-sortDir:sortDir);
+  ['model','maker','purchaseDate','user','carrier','sim','status'].forEach(k=>{
+    const el=document.getElementById('s-'+k);
+    if(el) el.textContent=sortKey===k?(sortDir===1?'▲':'▼'):'';
+  });
+  const tbody = document.getElementById('tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="11" class="no-data">該当する端末がありません</td></tr>';
+  } else {
+    tbody.innerHTML = filtered.map((r,i)=>`
+      <tr onclick="showDetail(${r.id})">
+        <td style="color:#999">${i+1}</td>
+        <td title="${r.model}"><span class="model-link">${r.model}</span></td>
+        <td>${r.maker}</td>
+        <td>${r.purchaseDate||'-'}</td>
+        <td>${calcPeriod(r.purchaseDate)}</td>
+        <td title="${r.user}">${r.user||'-'}</td>
+        <td>${r.carrier||'-'}</td>
+        <td>${r.sim||'-'}</td>
+        <td>${statusBadge(r.status)}</td>
+        <td title="${r.memo}" style="color:#888">${r.memo||'-'}</td>
+        <td style="white-space:nowrap" onclick="event.stopPropagation()">
+          <button class="btn-edit" onclick="openModal(${r.id})" title="編集">✏️</button>
+          <button class="btn-del" onclick="del(${r.id})" title="削除">🗑️</button>
+        </td>
+      </tr>`).join('');
+  }
+  const total=filtered.length,active=filtered.filter(r=>r.status==='使用中').length,
+    stored=filtered.filter(r=>r.status==='保管中').length,repair=filtered.filter(r=>r.status==='修理中').length;
+  document.getElementById('stats').innerHTML=[['総台数',total],['使用中',active],['保管中',stored],['修理中',repair]]
+    .map(([l,v])=>`<div class="stat"><div class="stat-label">${l}</div><div class="stat-val">${v}</div></div>`).join('');
+  const sel=document.getElementById('filter-carrier'),cur=sel.value;
+  const carriers=[...new Set(data.map(r=>r.carrier).filter(Boolean))].sort();
+  sel.innerHTML='<option value="">すべてのキャリア</option>'+carriers.map(c=>`<option value="${c}"${c===cur?' selected':''}>${c}</option>`).join('');
+}
+
+function showDetail(id) {
+  currentDetailId = id;
+  const r = data.find(d=>d.id===id);
+  if (!r) return;
+  document.getElementById('d-title').textContent = r.model;
+  document.getElementById('d-sub').textContent = r.maker;
+  document.getElementById('d-model').textContent = r.model;
+  document.getElementById('d-maker').textContent = r.maker;
+  document.getElementById('d-status').innerHTML = statusBadge(r.status);
+  document.getElementById('d-purchaseDate').textContent = r.purchaseDate || '-';
+  document.getElementById('d-period').textContent = calcPeriod(r.purchaseDate);
+  document.getElementById('d-user').textContent = r.user || '-';
+  document.getElementById('d-pastUser').textContent = r.pastUser || '-';
+  document.getElementById('d-carrier').textContent = r.carrier || '-';
+  document.getElementById('d-sim').textContent = r.sim || '-';
+  const memo = document.getElementById('d-memo');
+  if (r.memo) { memo.textContent = r.memo; memo.className = 'detail-memo'; }
+  else { memo.textContent = 'メモなし'; memo.className = 'detail-memo empty'; }
+  document.getElementById('list-page').classList.add('hidden');
+  document.getElementById('detail-page').classList.add('active');
+  window.scrollTo(0, 0);
+}
+function showList() {
+  document.getElementById('list-page').classList.remove('hidden');
+  document.getElementById('detail-page').classList.remove('active');
+  currentDetailId = null;
+}
+function openModalFromDetail() { openModal(currentDetailId); }
+function delFromDetail() { del(currentDetailId, true); }
+
+function del(id, fromDetail) {
+  if (!confirm('この端末を削除しますか？')) return;
+  data = data.filter(r=>r.id!==id);
+  if (fromDetail) showList();
+  render();
+}
+function openModal(id) {
+  editingId = id||null;
+  const r = id ? data.find(d=>d.id===id) : {};
+  const v = f => r[f]||'';
+  document.getElementById('modal-container').innerHTML=`
+    <div class="modal-bg" onclick="closeModal()">
+      <div class="modal" onclick="event.stopPropagation()">
+        <h3>${id?'端末を編集':'端末を追加'}</h3>
+        <label>機種名</label><input id="f-model" value="${v('model')}" placeholder="例: iPhone 15 Pro" />
+        <label>メーカー</label><input id="f-maker" value="${v('maker')}" placeholder="例: Apple" />
+        <label>購入日</label><input type="date" id="f-purchaseDate" value="${v('purchaseDate')}" />
+        <label>使用者</label><input id="f-user" value="${v('user')}" placeholder="例: 田中 太郎" />
+        <label>過去使用者</label><input id="f-pastUser" value="${v('pastUser')}" placeholder="例: 鈴木 花子" />
+        <label>キャリア</label><input id="f-carrier" value="${v('carrier')}" placeholder="例: docomo" />
+        <label>SIM種別</label>
+        <select id="f-sim">${['nanoSIM','microSIM','eSIM','その他'].map(s=>`<option${v('sim')===s?' selected':''}>${s}</option>`).join('')}</select>
+        <label>状態</label>
+        <select id="f-status">${['使用中','保管中','修理中','廃棄済'].map(s=>`<option${(v('status')||'使用中')===s?' selected':''}>${s}</option>`).join('')}</select>
+        <label>メモ・備考</label><textarea id="f-memo">${v('memo')}</textarea>
+        <div class="modal-btns">
+          <button onclick="closeModal()">キャンセル</button>
+          <button class="btn-save" onclick="save()">保存</button>
+        </div>
+      </div>
+    </div>`;
+}
+function closeModal(){ document.getElementById('modal-container').innerHTML=''; }
+function save(){
+  const g=id=>document.getElementById(id).value.trim();
+  const row={model:g('f-model'),maker:g('f-maker'),purchaseDate:g('f-purchaseDate'),user:g('f-user'),pastUser:g('f-pastUser'),carrier:g('f-carrier'),sim:g('f-sim'),status:g('f-status'),memo:g('f-memo')};
+  if(editingId){
+    const i=data.findIndex(d=>d.id===editingId);
+    data[i]={...data[i],...row};
+    if(currentDetailId===editingId) showDetail(editingId);
+  } else {
+    data.push({id:nextId++,...row});
+  }
+  closeModal(); render();
+}
+render();
+</script>
+</body>
+</html>
